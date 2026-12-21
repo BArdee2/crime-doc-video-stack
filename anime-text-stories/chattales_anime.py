@@ -15,12 +15,13 @@ Features:
 
 Dependencies:
   sudo apt-get install -y ffmpeg
-  python3 -m pip install playwright edge-tts pillow
+  python3 -m pip install playwright edge-tts pillow yt-dlp
   python3 -m playwright install chromium
 
 Usage:
   python3 chattales_anime.py sample_story.json -o output_16x9.mp4 --aspect 16:9
   python3 chattales_anime.py sample_story.json -o output_short.mp4 --aspect 9:16
+  python3 chattales_anime.py sample_story.json -o output_bgm.mp4 --aspect 16:9 --bgm "https://www.youtube.com/watch?v=..."
   python3 chattales_anime.py sample_story.json -o output_voiced.mp4 --aspect 16:9 --tts --bgm lofi.mp3
 """
 
@@ -28,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import html
 import json
 import math
@@ -71,6 +73,58 @@ def get_audio_duration(path: Path) -> float:
         text=True,
     ).strip()
     return max(0.3, float(out))
+
+
+def download_bgm_from_url(url: str, cache_dir: Path) -> Path:
+    """Download background audio from a YouTube/audio URL via yt-dlp into cache_dir."""
+    if not shutil.which("yt-dlp"):
+        raise RuntimeError(
+            "yt-dlp is required to download BGM from a link. Install with: python3 -m pip install yt-dlp"
+        )
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:12]
+    mp3_path = cache_dir / f"bgm_{digest}.mp3"
+    credit_path = cache_dir / f"bgm_{digest}.txt"
+
+    if mp3_path.exists() and mp3_path.stat().st_size > 0:
+        if credit_path.exists():
+            print(f"[BGM cache] {credit_path.read_text(encoding='utf-8').strip()}")
+        return mp3_path
+
+    # Grab track title & uploader for automatic YouTube description credit
+    credit_line = f"BGM: {url}"
+    try:
+        meta = subprocess.check_output(
+            ["yt-dlp", "--no-playlist", "--print", "%(title)s — %(uploader)s", url],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        if meta:
+            credit_line = f"BGM: {meta} ({url})"
+    except Exception:
+        pass
+
+    out_template = str(cache_dir / f"bgm_{digest}.%(ext)s")
+    subprocess.check_call(
+        [
+            "yt-dlp",
+            "--no-playlist",
+            "-x",
+            "--audio-format",
+            "mp3",
+            "--audio-quality",
+            "0",
+            "-o",
+            out_template,
+            url,
+        ]
+    )
+    if not mp3_path.exists():
+        raise FileNotFoundError(f"Expected downloaded BGM file not found at {mp3_path}")
+
+    credit_path.write_text(credit_line + "\n", encoding="utf-8")
+    print(f"[BGM downloaded] {credit_line}")
+    return mp3_path
 
 
 async def synth_tts(text: str, voice: str, out_path: Path, rate: str = "+0%") -> None:
@@ -426,6 +480,7 @@ def build_audio_track(
     total_dur: float,
     out_wav: Path,
     bgm_path: Path | None = None,
+    bgm_volume: float = 0.14,
 ) -> None:
     """Mix all SFX/TTS events onto a master timeline, optionally adding ducked BGM."""
     if not events and not bgm_path:
@@ -464,7 +519,7 @@ def build_audio_track(
 
     if bgm_path and bgm_path.exists():
         cmd += ["-stream_loop", "-1", "-i", str(bgm_path)]
-        filter_parts.append(f"[{input_idx}:a]atrim=0:{total_dur:.3f},volume=0.14,aresample=44100[bgm]")
+        filter_parts.append(f"[{input_idx}:a]atrim=0:{total_dur:.3f},volume={bgm_volume:.3f},aresample=44100[bgm]")
         filter_parts.append("[voice_sfx][bgm]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.0:LRA=11[outa]")
     else:
         filter_parts.append("[voice_sfx]loudnorm=I=-14:TP=-1.0:LRA=11[outa]")
@@ -491,6 +546,7 @@ async def render_story(
     aspect: str = "16:9",
     use_tts: bool = False,
     bgm_path: Path | None = None,
+    bgm_volume: float = 0.14,
     max_visible: int = 8,
 ) -> None:
     from playwright.async_api import async_playwright
@@ -627,7 +683,7 @@ async def render_story(
         concat_txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         audio_wav = work / "master_audio.wav"
-        build_audio_track(audio_events, t, audio_wav, bgm_path=bgm_path)
+        build_audio_track(audio_events, t, audio_wav, bgm_path=bgm_path, bgm_volume=bgm_volume)
 
         out_mp4.parent.mkdir(parents=True, exist_ok=True)
         subprocess.check_call(
@@ -671,16 +727,39 @@ def main() -> None:
     parser.add_argument("-o", "--output", type=Path, default=Path("out.mp4"), help="Output MP4 path")
     parser.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9", help="Output aspect ratio")
     parser.add_argument("--tts", action="store_true", help="Enable per-character edge-tts voiceovers")
-    parser.add_argument("--bgm", type=Path, default=None, help="Optional royalty-free background music file")
+    parser.add_argument(
+        "--bgm",
+        type=str,
+        default=None,
+        help="Optional local BGM audio file path OR YouTube/audio URL (auto-downloaded via yt-dlp)",
+    )
+    parser.add_argument(
+        "--bgm-url",
+        type=str,
+        default=None,
+        help="Alias for passing a YouTube/audio URL (auto-downloaded via yt-dlp into bgm/)",
+    )
+    parser.add_argument("--bgm-volume", type=float, default=0.14, help="BGM mix volume (default: 0.14)")
+    parser.add_argument("--bgm-cache", type=Path, default=Path("bgm"), help="Cache folder for downloaded BGM")
     parser.add_argument("--max-visible", type=int, default=8, help="Max bubbles visible on screen at once")
     args = parser.parse_args()
+
+    bgm_input = args.bgm_url or args.bgm
+    resolved_bgm: Path | None = None
+    if bgm_input:
+        if bgm_input.startswith(("http://", "https://")):
+            resolved_bgm = download_bgm_from_url(bgm_input, args.bgm_cache)
+        else:
+            resolved_bgm = Path(bgm_input)
+
     asyncio.run(
         render_story(
             args.story,
             args.output,
             aspect=args.aspect,
             use_tts=args.tts,
-            bgm_path=args.bgm,
+            bgm_path=resolved_bgm,
+            bgm_volume=args.bgm_volume,
             max_visible=args.max_visible,
         )
     )

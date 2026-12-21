@@ -10,8 +10,8 @@ This folder gives **Muse AI** a **free, automated ChatTales + remove.bg + Canva-
 sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   ffmpeg fonts-inter fonts-roboto fonts-montserrat fonts-bebas-neue fonts-noto-core python3-pip
 
-# Core video + audio + thumbnail stack
-python3 -m pip install --upgrade playwright edge-tts pillow
+# Core video + audio + BGM downloader + thumbnail stack
+python3 -m pip install --upgrade playwright edge-tts pillow yt-dlp
 
 # Free local remove.bg replacement (automatic character cutout background removal)
 python3 -m pip install --upgrade rembg onnxruntime
@@ -28,13 +28,16 @@ python3 chattales_anime.py sample_story.json -o episode_16x9.mp4 --aspect 16:9
 # 9:16 YouTube Short (hook teaser)
 python3 chattales_anime.py sample_story.json -o teaser_short.mp4 --aspect 9:16
 
-# With per-character AI voices (edge-tts) + cozy BGM (e.g., Oneul track saved in bgm/)
+# Auto-download Oneul BGM directly from a YouTube link (cached in bgm/ + prints credit line)
+python3 chattales_anime.py sample_story.json -o episode_bgm.mp4 --aspect 16:9 --bgm "https://www.youtube.com/watch?v=..."
+
+# With per-character AI voices (edge-tts) + local or URL BGM (-14 LUFS)
 python3 chattales_anime.py sample_story.json -o episode_voiced.mp4 --aspect 16:9 --tts --bgm bgm/oneul_track.mp3
 ```
 
 ### Background Music Note (`Oneul` / Cozy Lo-Fi)
-- Drop your own royalty-free or properly credited **Oneul** (and/or `stream cafe - boba date` intro-style) audio files into `bgm/` and pass `--bgm bgm/<file>.mp3`.
-- Check each artist's usage terms and automatically include the required music credit line in the YouTube description.
+- You can pass a **YouTube/audio link directly** via `--bgm "<url>"` (or `--bgm-url "<url>"`) — `chattales_anime.py` automatically downloads the audio with **`yt-dlp`**, caches it inside `bgm/`, loops/ducks it softly (`--bgm-volume 0.14`), normalizes to **`-14 LUFS`**, and prints the exact track credit line (`BGM: <title> — <uploader> (<url>)`).
+- Check each artist's usage terms and paste that printed credit line into your YouTube description.
 
 ### Character Layout Rule (Enforced Automatically in `chattales_anime.py`)
 - **`YN` (the reader — `YN`, `yn`, `Y/N`, `You`, `Reader`, `Me`, or `"is_reader": true`):** **ALWAYS on the RIGHT side** (outgoing blue bubbles; if you supply a picture for `YN`, it renders neatly on the right edge).
@@ -82,17 +85,17 @@ Use make_thumbnail.py (rembg + Pillow) in this folder:
 - Keep the bottom-right corner uncluttered (YouTube duration badge sits there).
 
 === 4. AUDIO & MUSIC ===
-- Use soft cozy/cute BGM (like Oneul tracks I place in bgm/) passed via --bgm, normalized to -14 LUFS.
-- Always include required BGM / artist credit lines in the YouTube description (and character art credit lines whenever provided).
+- When I drop a Oneul (or other cozy lo-fi) YouTube/audio link, pass it straight to chattales_anime.py via --bgm "<url>" (it auto-downloads with yt-dlp, caches in bgm/, loops/ducks softly, and normalizes to -14 LUFS).
+- Always copy the printed "BGM: <title> — <uploader> (<url>)" credit line into the YouTube description (and character art credits whenever provided).
 
 === 5. HOW TO PROCESS EVERY STORY I DROP ===
 1. Save my uploaded character images into avatars/ (e.g., avatars/kai.png, avatars/ren.png, avatars/yn.png).
 2. Convert my raw story verbatim into story.json matching sample_story.json ("YN" with "is_reader": true and "side": "right"; all other characters on the left with their exact avatar file).
-3. Render the 16:9 video (1920x1080, 30fps, H.264, -14 LUFS) with chattales_anime.py (SFX + reading pace by default, or --tts if I ask).
+3. Render the 16:9 video (1920x1080, 30fps, H.264, -14 LUFS) with chattales_anime.py, passing my dropped BGM link via --bgm "<url>" (SFX + reading pace by default, or --tts if I ask).
 4. Optionally render a 9:16 teaser Short (35–55s) from the strongest hook moment.
 5. Generate the 1280x720 cosmic cutout thumbnail PNG with make_thumbnail.py using my exact supplied pictures (NO AI-generated characters).
 6. Deliver final MP4(s), thumbnail PNG, 3 clean title options (under 65 chars), SEO description (with timestamps + BGM/art credits), and a pinned comment question.
 
 === 6. FIRST TASK ===
-Verify chattales_anime.py and make_thumbnail.py work cleanly, confirm setup is ready, and ask me to drop my first story + character pictures + BGM track (or confirm if I want SFX-only / --tts).
+Verify chattales_anime.py and make_thumbnail.py work cleanly, confirm setup is ready, and ask me to drop my first story + character pictures + Oneul sound link (plus confirm if I want SFX-only or --tts).
 ```
