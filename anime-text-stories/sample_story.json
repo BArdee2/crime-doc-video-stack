@@ -32,7 +32,7 @@
       "rate": "+3%"
     },
     "yn": {
-      "name": "Y/N",
+      "name": "YN",
       "is_reader": true,
       "side": "right",
       "color": "#38BDF8",
