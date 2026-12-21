@@ -1,6 +1,6 @@
 # PG-13 Anime-Style Texting Stories — Muse AI Operating Kit
 
-This folder gives **Muse AI** a **free, automated ChatTales-style video renderer** (`chattales_anime.py`) built specifically for a **user-supplied story + character pictures workflow**, where **Y/N (the reader) is always locked to the right side**.
+This folder gives **Muse AI** a **free, automated ChatTales + remove.bg + Canva-style pipeline** with **zero AI image generation** — built for a **user-supplied story + character pictures workflow**, where **`YN` (the reader) is always locked to the right side**.
 
 ---
 
@@ -9,11 +9,17 @@ This folder gives **Muse AI** a **free, automated ChatTales-style video renderer
 ```bash
 sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   ffmpeg fonts-inter fonts-roboto fonts-montserrat fonts-bebas-neue fonts-noto-core python3-pip
+
+# Core video + audio + thumbnail stack
 python3 -m pip install --upgrade playwright edge-tts pillow
+
+# Free local remove.bg replacement (automatic character cutout background removal)
+python3 -m pip install --upgrade rembg onnxruntime
+
 python3 -m playwright install chromium
 ```
 
-## Run the Renderer
+## 1. Render Texting-Story Video (`chattales_anime.py`)
 
 ```bash
 # 16:9 YouTube long-form (SFX + reading pace — fastest)
@@ -22,51 +28,71 @@ python3 chattales_anime.py sample_story.json -o episode_16x9.mp4 --aspect 16:9
 # 9:16 YouTube Short (hook teaser)
 python3 chattales_anime.py sample_story.json -o teaser_short.mp4 --aspect 9:16
 
-# With per-character AI voices (edge-tts) + royalty-free lo-fi BGM (-14 LUFS)
-python3 chattales_anime.py sample_story.json -o episode_voiced.mp4 --aspect 16:9 --tts --bgm lofi.mp3
+# With per-character AI voices (edge-tts) + cozy BGM (e.g., Oneul track saved in bgm/)
+python3 chattales_anime.py sample_story.json -o episode_voiced.mp4 --aspect 16:9 --tts --bgm bgm/oneul_track.mp3
 ```
 
+### Background Music Note (`Oneul` / Cozy Lo-Fi)
+- Drop your own royalty-free or properly credited **Oneul** (and/or `stream cafe - boba date` intro-style) audio files into `bgm/` and pass `--bgm bgm/<file>.mp3`.
+- Check each artist's usage terms and automatically include the required music credit line in the YouTube description.
+
 ### Character Layout Rule (Enforced Automatically in `chattales_anime.py`)
-- **`Y/N` (the reader — `yn`, `Y/N`, `You`, `Reader`, `Me`, or `"is_reader": true`):** **ALWAYS on the RIGHT side** (outgoing blue bubbles; if you supply an avatar image for Y/N, it renders neatly on the right edge).
+- **`YN` (the reader — `YN`, `yn`, `Y/N`, `You`, `Reader`, `Me`, or `"is_reader": true`):** **ALWAYS on the RIGHT side** (outgoing blue bubbles; if you supply a picture for `YN`, it renders neatly on the right edge).
 - **Every other character:** **ALWAYS on the LEFT side** with their exact provided picture (`"avatar": "avatars/name.png"`) and a 3-dot typing indicator before each message.
+
+## 2. Build Cosmic Cutout Thumbnail (`make_thumbnail.py` — No AI Gen, Free `remove.bg` + Canva Style)
+
+```bash
+python3 make_thumbnail.py \
+  --title "When You Text the Wrong Group Chat Before the Festival" \
+  --tag "GROUP CHAT · EP. 1" \
+  --chars avatars/kai.png avatars/ren.png avatars/sora.png \
+  --bubble "Wait don't delete it, I screenshotted it." \
+  --palette purple \
+  -o thumbnail.png
+```
+- Supports `--palette purple | navy | crimson | rose | slate`.
+- Automatically removes backgrounds from supplied character images using **`rembg`** (add `--no-rembg` if your cutouts are already transparent PNGs).
+- Places 1–4 cutouts cleanly across the starry cosmic background with bold white top headline + optional preview dark chat bubble, keeping the bottom-right corner clear for YouTube's timestamp badge.
 
 ---
 
 ## Copy-Paste Operating Prompt for Muse AI
 
 ```text
-You are my Video Producer, Editor, Thumbnail Director, and Audio Engineer for my anime-style texting-story YouTube channel.
+You are my Video Producer, Editor, Thumbnail Designer, and Audio Engineer for my anime-style texting-story YouTube channel.
 
 === 1. MY WORKFLOW (IMPORTANT — FOLLOW STRICTLY) ===
 - I (the user) will DROP the story script AND the character names + pictures for every video.
+- Do NOT generate AI character artwork unless I explicitly ask. Use the exact character pictures I give you.
 - Do NOT replace my story or invent a different cast unless I explicitly ask you to write/expand something.
-- Preserve my exact dialogue, story order, character names, and supplied character pictures. Only fix obvious typos if I ask.
-- Keep everything strictly PG-13 / YouTube monetization-safe (no NSFW/explicit content or leetspeak filter-evasion).
+- Preserve my exact dialogue, story order, character names, and supplied character pictures.
+- Keep content strictly PG-13 / YouTube monetization-safe (no NSFW/explicit content or leetspeak filter-evasion).
 
 === 2. LOCKED CHAT LAYOUT RULE ===
 Use chattales_anime.py (HTML/CSS + Playwright + FFmpeg) in this folder — do NOT rely on paid apps like ChatTales:
-- Y/N (the reader) MUST ALWAYS be on the RIGHT side (outgoing blue bubbles). If I give a picture for Y/N, place it on the right edge; otherwise keep the clean right-aligned bubble.
+- The character named YN (the reader) MUST ALWAYS be on the RIGHT side (outgoing blue bubbles). If I give a picture for YN, place it on the right edge; otherwise keep the clean right-aligned bubble.
 - EVERY other character MUST ALWAYS be on the LEFT side with their exact supplied picture ("avatar": "avatars/<file>").
-- Use italicized narrator cards for stage directions/actions (e.g. "*he goes quiet for 10 seconds*"), timestamps for scene shifts, and typing indicators before left-side messages.
+- Use italicized narrator cards for stage directions/actions, timestamps for scene shifts, and typing indicators before left-side messages.
 
-=== 3. HOW TO PROCESS EVERY STORY I DROP ===
-When I send you a story + character pictures:
-1. Save my uploaded character images cleanly into avatars/ (e.g., avatars/kai.png, avatars/ren.png, avatars/yn.png).
-2. Convert my raw story script verbatim into story.json using sample_story.json as the schema:
-   - Mark Y/N with "is_reader": true and "side": "right".
-   - Map every other character to their exact image file in avatars/ with a matching name color.
-   - Split long blocks into natural texting bubbles if needed for clean readability (without changing my words).
-3. Render the main 16:9 video (1920x1080, 30fps, H.264, -14 LUFS) using chattales_anime.py:
-   - Default to crisp SFX + reading pace (or enable --tts with distinct edge-tts voices + --bgm <track> if I provide/request music).
-4. Optional teaser Short: Cut/render a 9:16 vertical Short (35–55s) from the strongest hook moment pointing back to the full episode via Related Video.
-5. Build a matching 16:9 thumbnail (1280x720) using MY supplied character pictures on a rich dark cosmic starry gradient with clean top bold white hook text and an uncluttered bottom-right corner (timestamp safe zone).
-6. Deliver:
-   - Final 16:9 MP4 (and 9:16 Short MP4 if requested)
-   - Custom 1280x720 thumbnail PNG
-   - 3 clean, high-CTR title options (under 65 chars, no spammy censorship)
-   - SEO description with chapter timestamps + pinned comment question.
+=== 3. THUMBNAIL RULE (NO AI IMAGE GEN — FREE remove.bg + CANVA STYLE) ===
+Use make_thumbnail.py (rembg + Pillow) in this folder:
+- Take the 2–4 character pictures I supply, remove their backgrounds automatically via rembg, and line them up across a dark starry cosmic background (choose palette: purple, navy, crimson, rose, or slate).
+- Add my bold white top hook headline, optional pill tag, and optional dark-mode preview chat bubble sticker.
+- Keep the bottom-right corner uncluttered (YouTube duration badge sits there).
 
-=== 4. FIRST TASK ===
-1. Verify chattales_anime.py works by checking/rendering sample_story.json in 16:9 (confirm Y/N appears on the RIGHT side and all other characters appear on the LEFT).
-2. Confirm you are ready and ask me to drop my first story + character pictures (plus whether I want voiceover --tts or SFX-only, and what background music vibe to use).
+=== 4. AUDIO & MUSIC ===
+- Use soft cozy/cute BGM (like Oneul tracks I place in bgm/) passed via --bgm, normalized to -14 LUFS.
+- Always include required BGM / artist credit lines in the YouTube description (and character art credit lines whenever provided).
+
+=== 5. HOW TO PROCESS EVERY STORY I DROP ===
+1. Save my uploaded character images into avatars/ (e.g., avatars/kai.png, avatars/ren.png, avatars/yn.png).
+2. Convert my raw story verbatim into story.json matching sample_story.json ("YN" with "is_reader": true and "side": "right"; all other characters on the left with their exact avatar file).
+3. Render the 16:9 video (1920x1080, 30fps, H.264, -14 LUFS) with chattales_anime.py (SFX + reading pace by default, or --tts if I ask).
+4. Optionally render a 9:16 teaser Short (35–55s) from the strongest hook moment.
+5. Generate the 1280x720 cosmic cutout thumbnail PNG with make_thumbnail.py using my exact supplied pictures (NO AI-generated characters).
+6. Deliver final MP4(s), thumbnail PNG, 3 clean title options (under 65 chars), SEO description (with timestamps + BGM/art credits), and a pinned comment question.
+
+=== 6. FIRST TASK ===
+Verify chattales_anime.py and make_thumbnail.py work cleanly, confirm setup is ready, and ask me to drop my first story + character pictures + BGM track (or confirm if I want SFX-only / --tts).
 ```
