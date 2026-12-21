@@ -1,0 +1,106 @@
+{
+  "episode_label": "Original Anime Text Story · Ep. 1",
+  "chat_title": "Rooftop Squad (4)",
+  "chat_subtitle": "Kai, Ren, Sora, You · online",
+  "start_time": "11:42 PM",
+  "narrator_voice": "en-US-AriaNeural",
+  "theme": {
+    "accent": "#60A5FA",
+    "bg_top": "#090B1A",
+    "bg_bottom": "#21153F"
+  },
+  "characters": {
+    "kai": {
+      "name": "Kai",
+      "side": "left",
+      "color": "#60A5FA",
+      "voice": "en-US-AndrewNeural",
+      "rate": "+4%"
+    },
+    "ren": {
+      "name": "Ren",
+      "side": "left",
+      "color": "#F472B6",
+      "voice": "en-US-GuyNeural",
+      "rate": "+2%"
+    },
+    "sora": {
+      "name": "Sora",
+      "side": "left",
+      "color": "#A78BFA",
+      "voice": "en-US-JennyNeural",
+      "rate": "+3%"
+    },
+    "you": {
+      "name": "You",
+      "side": "right",
+      "color": "#38BDF8",
+      "voice": "en-US-EmmaNeural",
+      "rate": "+0%"
+    }
+  },
+  "messages": [
+    {
+      "type": "timestamp",
+      "text": "Tonight · 11:42 PM"
+    },
+    {
+      "type": "narrator",
+      "text": "You meant to text your best friend about the surprise festival gift. You picked the wrong chat."
+    },
+    {
+      "character": "you",
+      "text": "Okay nobody panic, I think I just bought the world's ugliest jacket for the person who acts toughest in this school 😭",
+      "meta": "Read 11:42 PM"
+    },
+    {
+      "character": "ren",
+      "typing": 1.0,
+      "text": "...bro who is this supposed to be for??"
+    },
+    {
+      "character": "sora",
+      "typing": 0.9,
+      "text": "Wait don't delete it, I ALREADY screenshotted it."
+    },
+    {
+      "character": "you",
+      "text": "ABORT. PRETEND I WAS HACKED.",
+      "meta": "Read 11:43 PM"
+    },
+    {
+      "character": "kai",
+      "typing": 1.4,
+      "text": "First of all, I don't 'act' tough."
+    },
+    {
+      "character": "kai",
+      "typing": 1.1,
+      "text": "Second of all... what color is it?"
+    },
+    {
+      "character": "ren",
+      "typing": 0.8,
+      "text": "AIN'T NO WAY he just confessed he knew it was for him 😂"
+    },
+    {
+      "type": "narrator",
+      "text": "Kai goes silent for exactly twelve seconds. Then a private DM lights up your screen."
+    },
+    {
+      "character": "kai",
+      "typing": 1.3,
+      "text": "If it's navy blue and oversized, I'm wearing it to the rooftop anyway. Don't tell Ren."
+    },
+    {
+      "character": "you",
+      "text": "...how did you know it was navy blue??"
+    },
+    {
+      "character": "kai",
+      "typing": 1.0,
+      "text": "Because you stared at it in the window for ten minutes on Tuesday. Meet me at 6 tomorrow.",
+      "duration": 3.4
+    }
+  ]
+}
