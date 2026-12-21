@@ -364,32 +364,35 @@ def build_html(story: dict, width: int, height: int, aspect: str) -> str:
           box.appendChild(el);
           return;
         }}
+        const side = it.side || 'left';
         const row = document.createElement('div');
-        row.className = 'row ' + (it.side || 'left');
+        row.className = 'row ' + side;
         if (isLast && slideOffset !== undefined) {{
           row.style.transform = `translateY(${{slideOffset}}px)`;
           row.style.opacity = opacityVal;
         }}
-        if ((it.side || 'left') === 'left') {{
+        const appendAvatar = () => {{
           if (it.avatar_uri) {{
             const img = document.createElement('img');
             img.className = 'avatar';
             img.src = it.avatar_uri;
             row.appendChild(img);
-          }} else {{
+          }} else if (side === 'left') {{
             const av = document.createElement('div');
             av.className = 'avatar';
             av.style.background = it.color || '#93C5FD';
             av.textContent = (it.sender_name || '?')[0].toUpperCase();
             row.appendChild(av);
           }}
-        }}
+        }};
+        if (side === 'left') appendAvatar();
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap';
-        if ((it.side || 'left') === 'left' && it.sender_name) {{
+        if (it.sender_name && (side === 'left' || it.avatar_uri)) {{
           const nm = document.createElement('div');
           nm.className = 'sender-name';
           nm.style.color = it.color || '#CBD5E1';
+          if (side === 'right') nm.style.margin = '0 10px 5px 0';
           nm.textContent = it.sender_name;
           wrap.appendChild(nm);
         }}
@@ -408,6 +411,7 @@ def build_html(story: dict, width: int, height: int, aspect: str) -> str:
           wrap.appendChild(meta);
         }}
         row.appendChild(wrap);
+        if (side === 'right') appendAvatar();
         box.appendChild(row);
       }});
     }};
@@ -561,9 +565,11 @@ async def render_story(
 
                 cid = msg.get("character", "")
                 char = characters.get(cid, {})
-                side = char.get("side", msg.get("side", "left"))
                 color = char.get("color", "#93C5FD")
                 name = char.get("name", cid or "Unknown")
+                reader_keys = {"yn", "y/n", "y-n", "y_n", "you", "reader", "me"}
+                is_reader = bool(char.get("is_reader")) or cid.strip().lower() in reader_keys or name.strip().lower() in reader_keys
+                side = "right" if is_reader else "left"
                 avatar_uri = None
                 if char.get("avatar"):
                     av_path = (base_dir / char["avatar"]).resolve()

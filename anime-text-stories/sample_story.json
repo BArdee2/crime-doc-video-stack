@@ -31,8 +31,9 @@
       "voice": "en-US-JennyNeural",
       "rate": "+3%"
     },
-    "you": {
-      "name": "You",
+    "yn": {
+      "name": "Y/N",
+      "is_reader": true,
       "side": "right",
       "color": "#38BDF8",
       "voice": "en-US-EmmaNeural",
@@ -49,7 +50,7 @@
       "text": "You meant to text your best friend about the surprise festival gift. You picked the wrong chat."
     },
     {
-      "character": "you",
+      "character": "yn",
       "text": "Okay nobody panic, I think I just bought the world's ugliest jacket for the person who acts toughest in this school 😭",
       "meta": "Read 11:42 PM"
     },
@@ -64,7 +65,7 @@
       "text": "Wait don't delete it, I ALREADY screenshotted it."
     },
     {
-      "character": "you",
+      "character": "yn",
       "text": "ABORT. PRETEND I WAS HACKED.",
       "meta": "Read 11:43 PM"
     },
@@ -93,7 +94,7 @@
       "text": "If it's navy blue and oversized, I'm wearing it to the rooftop anyway. Don't tell Ren."
     },
     {
-      "character": "you",
+      "character": "yn",
       "text": "...how did you know it was navy blue??"
     },
     {
